@@ -1,0 +1,1 @@
+三维点云视图、编辑模型与中文翻译复用自 X-AnyLabeling v4.3.4。项目地址 https://github.com/CVHub520/X-AnyLabeling/tree/v4.3.4 ，源文件在 cargo_studio/upstream，GPL-3.0 许可证随应用提供。桌面使用 PyQt6 GPLv3 版本、Qt6 开源发行版；组件许可保存在本目录和离线包中。模型许可在 /opt/cargo-sam3/model/LICENSE。

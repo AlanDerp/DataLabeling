@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>舱内点云 · 中心工作台</title><link rel="stylesheet" href="/app.css">
+<header><b>舱内点云</b><span>中心工作台</span><div id="identity"></div><button hidden id="logout">退出</button></header>
+<main><form id="login"><h1>工作台登录</h1><label>账号<input id="name" required autocomplete="username"></label><label>密码<input id="password" required type="password" autocomplete="current-password"></label><button>登录</button></form>
+<section id="desk" hidden>
+<details id="accounts" hidden><summary>账号与权限</summary>
+<form id="createAccount"><h3>开通账号</h3><label>账号（验收员填写邮箱）<input name="account" required maxlength="160" autocomplete="off"></label>
+<label>角色<select name="role"></select></label><label>初始密码<input name="secret" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label><button>开通</button></form>
+<form id="editAccount"><h3>管理已有账号</h3><label>账号<select name="account"></select></label><label>角色<select name="role"></select></label>
+<label>账号状态<select name="enabled"><option value="1">启用</option><option value="0">停用</option></select></label><button>保存权限</button></form></details>
+<nav><label>任务包<select id="pack"></select></label><button id="refresh">刷新任务</button></nav><div id="work" hidden><h2 id="title"></h2><div id="assign" hidden><label>标注账号<input id="ann"></label><label>验收邮箱<input id="rev"></label><button id="reassign">更新指派</button></div>
+<section id="native" hidden><div class="nativebar"><button id="wide">全屏工作台</button><label>载入二维参考标注 <input id="refFile" type="file" accept=".png,.json"></label><button id="reloadDraft">重新载入草稿</button><button id="returnList">保存并刷新任务</button><span id="nativeState"></span></div><img id="screen" tabindex="0" draggable="false" alt="Cargo Studio 标注工作台"></section><section id="editor"><div class="tools"><label>帧<select id="frame"></select></label><label>视图<select id="view"></select></label><label>版本<select id="version"></select></label></div>
+<canvas id="canvas" width="1024" height="640"></canvas><p id="hint">单击视图添加多边形顶点，至少三个点。切换帧或视图将清除未保存的选区。</p><div id="actions"></div><h3>操作与验收反馈</h3><div id="history"></div></section></div></section><p role="status" id="msg"></p></main><script src="/native.js"></script><script src="/accounts.js"></script><script src="/app.js"></script></html>

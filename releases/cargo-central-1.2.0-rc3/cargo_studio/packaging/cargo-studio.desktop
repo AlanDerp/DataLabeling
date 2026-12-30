@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=舱内点云标注
+Name[zh_CN]=舱内点云标注
+Comment=双机位照片辅助三维逐点语义标注
+Exec=/opt/cargo-studio/cargo-studio %f
+Icon=cargo-studio
+Terminal=false
+Categories=Graphics;Science;
+StartupWMClass=cargo-studio

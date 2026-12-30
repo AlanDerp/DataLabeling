@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "segmentation": {
+    "classes": [
+      {
+        "id": 0,
+        "name": "未标注",
+        "color": "#8693A0"
+      },
+      {
+        "id": 1,
+        "name": "矿石",
+        "color": "#FFFF00"
+      },
+      {
+        "id": 2,
+        "name": "船舱壁",
+        "color": "#0000FF"
+      },
+      {
+        "id": 3,
+        "name": "地面",
+        "color": "#00FF00"
+      },
+      {
+        "id": 4,
+        "name": "人",
+        "color": "#FF0000"
+      },
+      {
+        "id": 5,
+        "name": "自车",
+        "color": "#00FFFF"
+      },
+      {
+        "id": 6,
+        "name": "其它",
+        "color": "#FF00FF"
+      }
+    ]
+  }
+}

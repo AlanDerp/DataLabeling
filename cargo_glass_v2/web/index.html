@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cargo Studio V2 · 点云扬尘分割</title>
+<link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/precision.css"><link rel="stylesheet" href="/ranges.css"><link rel="stylesheet" href="/dust.css"></head>
+<body>
+<main id="desk" hidden>
+<header>
+  <div class="brand"><img src="/logo.svg" width="38"><strong>Cargo Studio</strong><b id="versionMark">V2</b></div>
+  <span class="divider"></span>
+  <button id="pick" class="pill" title="切换录制"><i data-i="folder"></i><span id="recName">选择录制</span><i data-i="down"></i></button>
+  <div class="grow"></div>
+  <button class="pill" id="team" title="账号、任务、指派与验收">任务中心</button>
+  <button class="pill" id="submit" title="旧版完整语义验收" hidden>语义送审</button>
+  <button id="save" class="plain" title="保存当前帧  ⌘/Ctrl S"><i data-i="check"></i><span>已保存</span></button>
+  <button id="share" class="icon" title="局域网与 Tailscale 访问"><i data-i="wifi"></i></button>
+  <button id="help" class="icon" title="操作帮助  ?"><i data-i="help"></i></button>
+  <button class="primary" id="export"><i data-i="export"></i>导出并提交</button>
+</header>
+<section class="work">
+ <div id="cloudDesk">
+ <article class="viewport glass" id="viewport">
+   <canvas id="cloud" aria-label="三维点云"></canvas><canvas id="gesture" aria-label="点云操作画布"></canvas>
+   <div class="viewbar">
+     <span class="viewTitle"><i data-i="cube"></i>三维点云</span><span id="pointCount"></span>
+     <div class="grow"></div>
+     <button class="pill" id="ghost" title="将前后各一帧变换到当前坐标系，只作参考"><i data-i="layers"></i>邻帧叠加</button>
+     <button class="icon pill" id="config" title="显示设置"><i data-i="tune"></i></button>
+     <button class="icon pill" id="expand" title="专注模式  F"><i data-i="expand"></i></button>
+   </div>
+   <div class="float tools" id="tools">
+     <button data-tool="orbit" title="旋转 / 平移  V" class="icon on"><i data-i="orbit"></i></button>
+     <div class="hr"></div>
+     <button data-tool="lasso" title="套索  L" class="icon"><i data-i="lasso"></i></button>
+     <button data-tool="polygon" title="多边形  P · 双击闭合" class="icon"><svg viewBox="0 0 24 24"><path d="m4 5 13-2 4 13-10 5-8-8z"/><circle cx="4" cy="5" r="2"/><circle cx="21" cy="16" r="2"/><circle cx="11" cy="21" r="2"/></svg></button>
+     <button id="cuboid" title="旋转立方体与局部裁剪" class="icon"><i data-i="cube"></i></button>
+     <button data-tool="rect" title="矩形框选  R" class="icon"><i data-i="box"></i></button>
+     <button data-tool="brush" title="画刷  B" class="icon"><i data-i="brush"></i></button>
+     <button data-tool="erase" title="擦除当前类别  E" class="icon"><i data-i="erase"></i></button>
+     <div class="hr"></div>
+     <button id="undo" title="撤销  ⌘/Ctrl Z" class="icon" disabled><i data-i="undo"></i></button>
+     <button id="redo" title="重做  ⌘/Ctrl Shift Z" class="icon" disabled><i data-i="redo"></i></button>
+   </div>
+   <div id="brushbar" class="float" hidden>半径 <input id="radius" type="range" min="1" max="100" value="22"><span id="radiusN">22 px</span></div>
+   <div id="options" class="float" hidden>
+    <b>显示设置</b>
+    <label>点径<input id="size" type="range" min="1" max="5" step=".25" value="2"><span id="sizeText">2 px</span></label>
+    <label>着色<select id="color"><option value="height">高度</option><option value="intensity">强度</option><option value="label">类别</option></select></label>
+    <label>显示本机点<input type="checkbox" id="robot" checked></label>
+    <label>显示参考网格<input type="checkbox" id="grid" checked></label>
+    <label>仅选择可见表面<input type="checkbox" id="surface" checked></label>
+    <label>保护已有语义标签<input type="checkbox" id="protect" checked></label>
+    <div class="hr"></div><label>高度切片（米）<button id="resetZ" class="link">重置</button></label>
+    <div class="limits"><input type="number" id="zmin" step=".1" placeholder="不限"><span>至</span><input type="number" id="zmax" step=".1" placeholder="不限"></div>
+   </div>
+   <button id="exitClip" class="float" hidden>退出局部</button>
+   <div id="hint" hidden></div>
+   <div id="action" class="float" hidden><span id="selection"></span><button id="cancel">取消</button><button id="apply" class="primary">应用</button></div>
+   <div class="bottomView">
+     <div class="float orient" id="views"><button data-view="free" class="on">自由</button><button data-view="top">俯视</button><button data-view="front">正视</button><button data-view="side">侧视</button><span class="divider"></span><button class="icon" id="reset" title="重置视角  H"><i data-i="center"></i></button></div>
+   </div>
+   <div class="legend" id="scale"><span>高度 · m</span><div></div><span>0</span><span>2.2</span></div>
+   <span id="loading">正在载入点云…</span>
+   <div id="fusion" class="float" hidden>
+     <span id="summary3"></span><button id="accept3" class="primary">确认回标</button><button id="discard3">取消</button>
+   </div>
+ </article>
+ <section class="glass classes">
+   <div id="dustBar" aria-label="V2 点云扬尘分割">
+     <button id="runDust" title="双帧融合 V2 · 跨帧浏览，确认仅标记当前帧">
+      <svg viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4"/><circle cx="9" cy="11" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="13" cy="15" r="1"/></svg>扬尘分割
+     </button>
+     <div id="dustModes" hidden>
+       <button data-dust="before">原标注</button><button data-dust="mask">判尘</button><button data-dust="clean">去尘</button>
+     </div>
+     <span id="dustInfo" role="status"></span>
+     <button id="retryDust" hidden>重试</button>
+     <button id="applyDust" class="primary" title="只给当前帧新增扬尘标记" hidden>确认本帧</button>
+     <button id="closeDust" title="退出跨帧扬尘预览" hidden>退出预览</button>
+     <a id="original" target="_blank" rel="noopener noreferrer" hidden>原版同帧 ↗</a>
+   </div>
+   <div class="sectitle"><i data-i="tag"></i><b>标注类别</b><span id="classified"></span><span class="grow"></span><div class="footnote" id="footnote"></div></div>
+   <div id="categories"></div>
+ </section>
+ </div>
+ <aside class="glass camera" id="camera">
+   <div class="sectitle">
+     <i data-i="camera"></i><select id="cam" aria-label="选择相机"><option>前视相机</option></select>
+     <span id="imageName"></span><span id="sync"></span><span class="grow"></span>
+     <button id="example" hidden title="只读查看估计邻图">对比 6438</button>
+     <button id="fit" title="重置照片缩放">适配</button>
+     <button class="icon" id="big" title="调整相机和点云宽度" aria-pressed="false"><i data-i="expand"></i></button>
+   </div>
+   <div id="photoStage">
+     <canvas id="paint" aria-label="相机图像，直接点选、画框或手绘分割"></canvas><span id="blank"></span>
+     <div id="job"><span id="inferInfo" role="status"></span><button id="cancelInfer" hidden>取消结果</button></div>
+   </div>
+   <div class="paintTools" id="paintTools">
+     <button data-paint="pan">平移</button><button data-paint="box">正框</button><button data-paint="negbox">负框</button>
+     <button data-paint="point">正点</button><button data-paint="negpoint">负点</button>
+     <button data-paint="add">补画</button><button data-paint="subtract">擦除</button><button data-paint="poly">多边形</button>
+     <button id="undoMask" title="撤销"><i data-i="undo"></i></button><button id="redoMask" title="重做"><i data-i="redo"></i></button>
+   </div>
+   <section id="inspector">
+    <div class="line prompts">
+     <select id="target" aria-label="分割类别"></select>
+     <select id="engine" aria-label="分割方式"><option value="text">文本与框</option><option value="point">正负点</option></select>
+     <input id="words" placeholder="英文提示词" aria-label="英文提示词" maxlength="128">
+     <span id="pointTip" hidden>正点选目标，负点排除背景</span>
+     <button id="infer" class="primary"><svg viewBox="0 0 24 24"><path d="M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9ZM19 2v6m-3-3h6"/></svg>运行 SAM 3</button>
+    </div>
+    <div class="line sliders">
+      <label>阈值<input type="range" id="threshold" min=".01" max=".99" step=".01" value=".5"><output id="thresholdN">0.50</output></label>
+      <label>画笔<input type="range" id="penWidth" min="1" max="100" value="16"><output id="penN">16 px</output></label>
+      <label>透明度<input type="range" id="opacity" min="0" max="1" step=".05" value=".5"><output id="alphaN">50%</output></label>
+    </div>
+    <div class="line actions">
+     <button id="clearPrompts">清提示</button><button id="clearMask">清掩膜</button><button id="loadRef">导入参考</button><input id="ref" type="file" accept=".png,.json" hidden>
+     <button id="both" hidden>全部机位</button><button id="batch">连续帧</button>
+     <button id="preview3" title="合并本帧所有类别和机位的掩膜，在点云上预览">投影到点云</button>
+    </div>
+    <div class="line stats"><span id="maskInfo"></span><span class="grow"></span>
+     <label><input type="checkbox" id="showAll" checked>全部类别</label><label><input type="checkbox" id="reproject">三维回显</label>
+    </div>
+    <div class="line calibRow"><button id="calib">标定配置</button><span id="quality"></span><span class="grow"></span><span id="state2"></span></div>
+   </section>
+ </aside>
+</section>
+<section id="timeline" class="glass">
+ <div class="timebar">
+   <div class="times"><b id="clock">00:00.000</b><span>/</span><span id="duration"></span><span class="divider"></span><button id="frame" title="跳转至指定点云帧"></button></div>
+   <div class="transport">
+     <button class="icon" id="back5" title="前 5 帧  Shift ←"><i data-i="back5"></i></button>
+     <button class="icon" id="prev" title="上一帧  ←"><i data-i="prev"></i></button>
+     <button class="icon" id="play" title="播放或暂停  空格"><i data-i="play"></i></button>
+     <button class="icon" id="next" title="下一帧  →"><i data-i="next"></i></button>
+     <button class="icon" id="next5" title="后 5 帧  Shift →"><i data-i="next5"></i></button>
+     <select id="speed" title="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+   </div>
+   <div class="zoom"><button class="icon" id="minus" title="缩小时间轴"><i data-i="minus"></i></button><input type="range" min="0" max="5" step="1" value="0" id="zoom" aria-label="时间轴缩放"><button class="icon" id="plus" title="放大时间轴"><i data-i="plus"></i></button></div>
+ </div>
+ <div id="rangeTools">
+   <b>关键帧</b>
+   <button id="keyIn">起点 <kbd>I</kbd><span></span></button>
+   <button id="keyOut">终点 <kbd>O</kbd><span></span></button>
+   <span id="rangeInfo" aria-live="polite"></span>
+   <button id="tagClear" class="clear" title="将选中帧标为 clear（无扬尘）"><i></i>clear</button>
+   <button id="tagDust" class="dust" title="将选中帧标为 dust（扬尘）"><i></i>dust</button>
+   <button id="untag" title="移除选区内的手工帧标签">移除</button>
+   <button id="undoRange" title="撤销或重做最近一次区间标注">撤销</button>
+   <button id="cancelRange" title="取消关键帧选区  Esc">取消选区</button>
+   <span class="grow"></span>
+   <span id="tagCount"></span><button id="tagExport" title="导出本组逐帧标签到主机">导出 CSV</button>
+ </div>
+ <div id="track" role="slider" tabindex="0" aria-label="点云时间轴"><div id="ruler"></div><div id="film"></div><div id="clips"></div><div id="marks"></div><div id="tagLane" title="在这里拖选起止关键帧"></div><div id="keySelection"></div><div id="needle"></div></div>
+ <div class="statusline"><b id="currentTag"></b><span class="sourceNote">上轨参考 · 下轨标注</span><span class="dot dust"></span>扬尘<span class="dot clean"></span>无尘<span class="dot gap"></span>断档<span class="dot edited"></span>三维修订<span class="dot masks"></span>二维草稿<span class="grow"></span><span id="status"></span></div>
+</section>
+</main>
+<form id="login" class="glass" hidden><img src="/logo.svg" width="54"><h2>Cargo Studio</h2><p>请在主机的「局域网访问」中查看访问码</p><input required id="code" maxlength="32" placeholder="访问码" autocomplete="off"><button class="primary">进入工作台</button><p id="loginMsg"></p></form>
+<dialog id="modal" class="glass"><div class="sectitle"><b id="title"></b><div class="grow"></div><button id="close" class="icon" title="关闭"><i data-i="close"></i></button></div><div id="body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/app.js"></script>
+</body></html>

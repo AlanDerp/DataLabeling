@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+umask 077
+base=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+cd "$base"
+python_bin=${CARGO_SERVER_PYTHON:-python3}
+data_dir=${CARGO_CENTRAL_DATA:-${XDG_DATA_HOME:-"$HOME/.local/share"}/CargoCentral-1.2}
+if [ -n "${CARGO_DISPLAY_RUNTIME:-}" ] && [ -d "$CARGO_DISPLAY_RUNTIME/qt-runtime" ]; then
+    export PYTHONPATH="$CARGO_DISPLAY_RUNTIME/qt-runtime${PYTHONPATH:+:$PYTHONPATH}"
+fi
+if [ "${1:-}" = check ]; then
+    exec "$python_bin" -B -m unittest cargo_central.test_flow cargo_central.test_permissions
+fi
+if [ "$#" -eq 0 ]; then
+    set -- serve --port 8767
+fi
+exec "$python_bin" -B -m cargo_central --data "$data_dir" "$@"

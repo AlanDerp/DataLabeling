@@ -1,0 +1,54 @@
+{
+  "projection": {
+    "mode": "z_forward",
+    "height": 192,
+    "width": 384,
+    "fov_left_deg": -60.0,
+    "fov_right_deg": 60.0,
+    "fov_down_deg": -54.0,
+    "fov_up_deg": 16.0
+  },
+  "image": {
+    "size": [
+      1288,
+      364
+    ]
+  },
+  "model": {
+    "fusion": "none",
+    "normalization": "frame",
+    "use_intensity": true,
+    "mask_invalid_neighbors": true
+  },
+  "unprojection": {
+    "radius_abs_m": 0.08,
+    "radius_rel": 0.015,
+    "neighbors": 3
+  },
+  "dust_threshold": 0.5,
+  "normalization": {
+    "means": [
+      3.079927021198012,
+      -0.46428406748697265,
+      -0.1272830373778235,
+      2.4413738577947206,
+      0.0035814334464552636
+    ],
+    "stds": [
+      0.8280362508787561,
+      0.6905034854222815,
+      1.7494984321810754,
+      0.6648215406794661,
+      0.010443903254375584
+    ],
+    "projection": {
+      "mode": "z_forward",
+      "height": 192,
+      "width": 384,
+      "fov_left_deg": -60.0,
+      "fov_right_deg": 60.0,
+      "fov_down_deg": -54.0,
+      "fov_up_deg": 16.0
+    }
+  }
+}

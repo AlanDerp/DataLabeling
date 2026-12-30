@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+studio_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+sam3_python=${CARGO_SAM3_PYTHON:-"$HOME/Documents/ChatGPT/WorkpPreperation/envs/sam3/.venv/bin/python"}
+if [ ! -x "$sam3_python" ]; then
+    printf '%s\n' 'SAM 3 Python environment unavailable. Set CARGO_SAM3_PYTHON or use the offline backend.' >&2
+    exit 1
+fi
+export PYTHONPATH="$(dirname -- "$studio_dir")"
+unset PYTHONHOME
+exec "$sam3_python" -s -B -c 'import runpy, sys; sys.path.pop(0); runpy.run_module("cargo_studio.inference", run_name="__main__", alter_sys=True)' "$@"

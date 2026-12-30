@@ -1,5 +1,4 @@
 from test_source import source, FIRST, REC, CORPUS
-"""Run from cargo_glass against the local read-only dataset."""
 import tempfile, unittest
 import numpy as np
 from server import Dataset, HERE, Path, persistent_review_pin

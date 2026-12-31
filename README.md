@@ -12,7 +12,7 @@ cd DataLabeling
 bash deploy.sh
 ```
 
-启动脚本从同仓库 [models-v2 分支](https://github.com/AlanDerp/DataLabeling/tree/models-v2) 自动获取约 3.45 GB 模型及配置，逐片校验并合并 SAM 3，安装推理依赖。已完成的分片可以在重启后复用。检测到 NVIDIA 显卡时默认使用 GPU，否则使用 CPU。无需手动找权重、输入模型下载令牌或安装 Git LFS。
+启动脚本从同仓库 [models-v2 分支](https://github.com/AlanDerp/DataLabeling/tree/models-v2) 自动获取约 3.45 GB 模型及配置，逐片校验并合并 SAM 3，安装推理依赖。已完成的分片可以在重启后复用。根据 NVIDIA 显卡及空闲显存自动选择 GPU 或 CPU。SAM 3 在显存耗尽时会自动在 CPU 上重试。无需手动找权重、输入模型下载令牌或安装 Git LFS。
 
 打开 [标注工作台](http://127.0.0.1:8789/) 或 [任务中心](http://127.0.0.1:8789/team.html)。首次启动生成 24 帧合成数据，三角色随机密码保存在本机 `.runtime/demo-state/demo-accounts.tsv`。按 Ctrl+C 停止，重新执行同一命令可继续标注。
 

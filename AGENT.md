@@ -95,7 +95,7 @@ bash deploy.sh
 
 **首次安装**需要连接 GitHub、PyPI 等包源，模型和依赖均缓存在本机。建议在安装前为 CPU 模式预留 12 GB，为 GPU 模式预留 40 GB，业务数据另计。CPU 首次推理及 GPU 首次构建引擎需要等待。脚本安装依赖到仓库内的隔离环境。再次启动时会校验模型并跳过已满足的依赖。
 
-- 有 NVIDIA 驱动且 `nvidia-smi -L` 能列出显卡时默认 GPU 模式。实测环境为 RTX 4070 Ti SUPER、驱动 620.85.02。GPU 扬尘使用 PyTorch 2.7.0+cu128、cuda-bindings 12.9.11、TensorRT 10.13.3.9。独立 SAM 进程使用 [requirements-sam.txt](requirements-sam.txt) 的版本。更换 GPU 或 TensorRT 后用 `CARGO_REBUILD_ENGINE=1 bash deploy.sh` 强制重建。只加载可信的模型和引擎。
+- 自动模式下，首张 NVIDIA 显卡报告至少 2 GiB 空闲显存且 CUDA 未被显式禁用时选择 GPU，否则使用 CPU。此门槛是启动策略。SAM 3 若在推理中耗尽显存，会释放自身缓存，在 CPU 上重试当前请求，后续请求继续使用 CPU，重启服务可重新选择 GPU。实测环境为 RTX 4070 Ti SUPER、驱动 620.85.02。GPU 扬尘使用 PyTorch 2.7.0+cu128、cuda-bindings 12.9.11、TensorRT 10.13.3.9。独立 SAM 进程使用 [requirements-sam.txt](requirements-sam.txt) 的版本。更换 GPU 或 TensorRT 后用 `CARGO_REBUILD_ENGINE=1 bash deploy.sh` 强制重建。只加载可信的模型和引擎。
 - 无 NVIDIA 显卡或驱动不兼容时运行 `CARGO_BACKEND=cpu bash deploy.sh`。CPU 模式以 ONNX Runtime、SciPy 和 PyTorch FP32 执行同一组权重，支持 SAM 3 和扬尘分割。若需要显式选择 GPU，用 `CARGO_BACKEND=gpu`。
 - 模型下载中断时直接重跑同一命令。脚本复核已落盘的完整分片，从第一个不完整分片继续，最终比对整文件 SHA-256。遇到已有文件摘要不匹配会停止，先将该文件移出模型目录再重试。不要覆盖自有权重。
 - 无法连接 GitHub 时，可预先完整克隆本仓库，或解压 [模型分支 ZIP](https://github.com/AlanDerp/DataLabeling/archive/refs/heads/models-v2.zip) 后设置 `CARGO_MODEL_SOURCE` 指向包含 `models/` 和 `reference/` 的根目录。已有还原好的权重时可指定 `CARGO_DUST_MODELS`、`CARGO_SAM3_CHECKPOINT` 两个绝对目录。模型目录必须可写或已完整准备。

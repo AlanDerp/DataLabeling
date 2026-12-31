@@ -5,7 +5,8 @@ export CARGO_DUST_MODELS=${CARGO_DUST_MODELS:-"$PWD/models/dust"}
 export CARGO_SAM3_CHECKPOINT=${CARGO_SAM3_CHECKPOINT:-"$PWD/models/sam3"}
 export CARGO_BACKEND=${CARGO_BACKEND:-auto}
 if [[ "$CARGO_BACKEND" == auto ]]; then
-    if command -v nvidia-smi >/dev/null && nvidia-smi -L 2>/dev/null | grep -q '^GPU '; then
+    free_mib=$(nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null | sed -n '1p' || true)
+    if [[ ${CUDA_VISIBLE_DEVICES-unset} != "" && ${CUDA_VISIBLE_DEVICES-} != -1 && "$free_mib" =~ ^[0-9]+$ ]] && (( free_mib >= 2048 )); then
         CARGO_BACKEND=gpu
     else
         CARGO_BACKEND=cpu

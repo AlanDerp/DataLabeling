@@ -53,9 +53,30 @@ def infer(job):
     data=io.BytesIO()
     Image.fromarray(mask.cpu().numpy()).save(data,'PNG')
     return dict(png=base64.b64encode(data.getvalue()).decode(),pixels=int(mask.sum()),device=device)
-for line in sys.stdin:
-    try: print(json.dumps(infer(json.loads(line))),flush=True)
-    except Exception as exc:
-        traceback.print_exc(file=sys.stderr)
-        if torch.cuda.is_available():torch.cuda.empty_cache()
-        print(json.dumps(dict(error=type(exc).__name__)),flush=True)
+
+
+def infer_with_fallback(job):
+    global device, last, features
+    try:
+        return infer(job)
+    except torch.cuda.OutOfMemoryError:
+        if device != 'cuda':
+            raise
+    # Leave the except block first so that the failed CUDA frame is collectible.
+    print('SAM 3: GPU memory exhausted. Retrying on CPU for this worker.',file=sys.stderr,flush=True)
+    last=features=None
+    models.clear()
+    gc.collect()
+    torch.cuda.empty_cache()
+    device='cpu'
+    return infer(job)
+
+
+if __name__=='__main__':
+    for line in sys.stdin:
+        try:
+            print(json.dumps(infer_with_fallback(json.loads(line))),flush=True)
+        except Exception as exc:
+            traceback.print_exc(file=sys.stderr)
+            if device=='cuda':torch.cuda.empty_cache()
+            print(json.dumps(dict(error=type(exc).__name__)),flush=True)

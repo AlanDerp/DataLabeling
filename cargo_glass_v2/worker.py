@@ -7,7 +7,7 @@ from PIL import Image
 import torch
 from transformers import Sam3Model,Sam3Processor,Sam3TrackerModel,Sam3TrackerProcessor
 torch.set_num_threads(5)
-device='cuda' if torch.cuda.is_available() else 'cpu'
+device='cuda' if os.getenv('CARGO_BACKEND')!='cpu' and torch.cuda.is_available() else 'cpu'
 checkpoint=os.environ.get('CARGO_SAM3_CHECKPOINT',str(Path(__file__).resolve().parents[1]/'models/sam3'))
 models={}
 last=None

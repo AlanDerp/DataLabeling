@@ -6,10 +6,7 @@ export OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1
 export PYTHONPATH="$PWD/releases/cargo-central-1.2.0-rc3${CARGO_TRT_LIBS:+:$CARGO_TRT_LIBS}"
 if [[ -z ${CARGO_PYTHON:-} ]]; then
     if [[ ! -x .venv/bin/python ]]; then
-        py=${PYTHON:-python3}
-        if [[ -z ${PYTHON:-} ]] && command -v python3.11 >/dev/null; then py=python3.11; fi
-        "$py" -c 'import sys; assert (3,10)<=sys.version_info[:2]<=(3,12), "Set PYTHON to Python 3.10, 3.11 or 3.12 with venv"'
-        "$py" -m venv .venv
+        source tools/ensure_python.sh
     fi
     export CARGO_PYTHON="$PWD/.venv/bin/python"
     if ! "$CARGO_PYTHON" -c 'import importlib.metadata as m,sys; sys.exit(any(m.version(k)!=v for k,v in (line.strip().split("==") for line in open("requirements.txt") if line.strip())))' 2>/dev/null; then
@@ -22,17 +19,19 @@ if [[ -n ${CARGO_DATA:-} ]]; then mode=external; fi
 data=${CARGO_DATA:-"$PWD/.runtime/demo-data"}
 state=${CARGO_STATE:-"$PWD/.runtime/$mode-state"}
 port=${CARGO_PORT:-8789}
-action=${1:-run}
+action=${1:-full}
 if (( $# )); then shift; fi
 case "$action" in
+    models) exec "$CARGO_PYTHON" tools/models.py "$@" ;;
     full) exec bash tools/full.sh "$@" ;;
     test)
+        "$CARGO_PYTHON" tools/test_models.py
         (cd cargo_glass_v2 && "$CARGO_PYTHON" -m unittest discover -v)
         (cd releases/cargo-central-1.2.0-rc3 && "$CARGO_PYTHON" -m unittest cargo_central.test_permissions cargo_central.test_flow)
         exec "$CARGO_PYTHON" tools/smoke.py ;;
     check) exec "$CARGO_PYTHON" tools/smoke.py ;;
     run|init|center) ;;
-    *) echo 'Usage: bash deploy.sh [run|full|init|test|check|center]' >&2; exit 2 ;;
+    *) echo 'Usage: bash deploy.sh [full|models|run|init|test|check|center]' >&2; exit 2 ;;
 esac
 if [[ "$action" == run ]]; then
     for arg in "$@"; do

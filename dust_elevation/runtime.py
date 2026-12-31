@@ -138,7 +138,7 @@ class RangeNet:
         self.norm = asgpu(cfg["normalization"]["means"] + cfg["normalization"]["stds"])
         self.stream = torch.cuda.current_stream()
         self.engine = gpu_pipeline._Engine(
-            D / "dust_fp16.engine",
+            Path(os.getenv("CARGO_DUST_ENGINE") or D / "dust_fp16.engine"),
             dict(current=self.cur, previous=self.prev, logits=self.logits),
             self.stream,
         )

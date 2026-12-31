@@ -13,6 +13,7 @@ import time
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+MODELS = "--models" in sys.argv
 
 
 def check(base, port):
@@ -24,7 +25,7 @@ def check(base, port):
         if isinstance(body,dict):
             headers['Content-Type']='application/json'
             body=json.dumps(body).encode()
-        c=http.client.HTTPConnection('127.0.0.1',port,timeout=15)
+        c=http.client.HTTPConnection('127.0.0.1',port,timeout=240 if MODELS else 15)
         try:
             c.request('GET' if body is None else 'POST',path,body,headers)
             r=c.getresponse()
@@ -48,6 +49,15 @@ def check(base, port):
     assert len(call(f'/api/points/{rec}/0'))==8*n
     assert call(f'/api/photo/{rec}/0').startswith(b'\xff\xd8')
     assert len(call(f'/api/projection/{rec}/0',{'cam':'forward'}))>0
+    if MODELS:
+        mask=call(f'/api/dust/{rec}/0',b'')
+        assert len(mask)==n and set(mask)<={0,1}
+        for prompt in [dict(text='pile of rocks'),dict(mode='point',points=[[.5,.5,1]])]:
+            result=call(f'/api/infer/{rec}/0',dict(cam='forward',code=1,**prompt))
+            assert result['png'] and 0<=result['pixels']<=960*540
+            print("PASS SAM 3",result["device"],prompt.get("mode","text"),result["pixels"])
+        print("PASS dust",sum(mask),"/",n)
+        assert call(f'/api/labels/{rec}/0')==bytes(n)
     assert call(f'/api/save/{rec}/0/0',bytes([9])*n)==1
     call(f'/api/save/{rec}/0/0',bytes(n),409)
     assert call(f'/api/labels/{rec}/0')==bytes([9])*n
@@ -88,7 +98,7 @@ def main():
             sock.bind(('127.0.0.1',0))
             port=sock.getsockname()[1]
         env=dict(os.environ,CARGO_STATE=str(base),CARGO_PORT=str(port),CARGO_DATA='',CARGO_PYTHON=sys.executable)
-        proc=subprocess.Popen(['bash','deploy.sh'],cwd=ROOT,env=env,stdout=subprocess.PIPE,text=True)
+        proc=subprocess.Popen(['bash','deploy.sh','full' if MODELS else 'run'],cwd=ROOT,env=env,stdout=subprocess.PIPE,text=True)
         try:
             for line in proc.stdout:
                 if f'http://127.0.0.1:{port}' in line:

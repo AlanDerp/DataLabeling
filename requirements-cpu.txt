@@ -1,0 +1,4 @@
+-r requirements-sam.txt
+opencv-python-headless==4.11.0.86
+onnxruntime==1.23.2
+PyYAML==6.0.2

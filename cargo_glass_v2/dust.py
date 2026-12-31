@@ -1,8 +1,9 @@
-"""Read-only DustCloud inference. One worker owns the TensorRT engine and CUDA graph."""
+"""Read-only DustCloud inference. One worker owns the inference backend."""
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 import sys
+import os
 import threading
 import traceback
 
@@ -57,9 +58,14 @@ class DustEngine:
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="fusion-v2")
         self.slots = threading.BoundedSemaphore(6)
         self.net = None
+        self.cpu = os.getenv("CARGO_BACKEND") == "cpu"
 
     def start(self):
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dust_elevation"))
+        if self.cpu:
+            from cpu_dust import CpuDust
+            self.net = CpuDust()
+            return
         from elevation import Elevation, torch
         self.torch = torch
         self.stream = torch.cuda.Stream()
@@ -72,12 +78,15 @@ class DustEngine:
         prev, transform, prev_id = previous(ds, rec, i)
         if self.net is None:
             self.start()
-        with self.torch.cuda.stream(self.stream):
-            result = self.net.numpy(points, prev, transform, full=False)
+        if self.cpu:
+            prediction = self.net.predict(points, prev, transform)
+        else:
+            with self.torch.cuda.stream(self.stream):
+                prediction = self.net.numpy(points, prev, transform, full=False)["dust"]
         mask = np.zeros(len(usable), dtype="u1")
-        mask[usable] = result["dust"]
+        mask[usable] = prediction
         return mask.tobytes(), {
-            "X-Model": "fusion-v2", "X-Threshold": float(self.net.threshold),
+            "X-Backend": "cpu" if self.cpu else "tensorrt", "X-Model": "fusion-v2", "X-Threshold": float(self.net.threshold),
             "X-Previous": prev_id if prev_id is not None else "single",
             "X-Usable": len(points), "X-Dust": int(mask.sum()),
             "X-Frame": ds.source(rec, i)[1]["message_id"],
@@ -89,6 +98,6 @@ class DustEngine:
             return self.pool.submit(self.infer, ds, rec, i).result()
         except Exception:
             traceback.print_exc()
-            raise Fault(503, "V2 推理失败，请检查主机 GPU、权重或点云数据。草稿未修改。")
+            raise Fault(503, "V2 推理失败，请检查推理环境、权重或点云数据。草稿未修改。")
         finally:
             self.slots.release()

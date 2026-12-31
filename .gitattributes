@@ -1,0 +1,5 @@
+* -text
+*.part -delta -diff -merge
+*.onnx -delta -diff -merge
+*.engine -delta -diff -merge
+*.pt -delta -diff -merge
